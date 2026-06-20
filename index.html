@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pescaria Junina 🐟</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Boogaloo&family=Fredoka:wght@600;700&family=Nunito:wght@600;800&family=Patrick+Hand&display=swap');
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto; /* Libera a barra de rolagem do site */
+  background: #1a0f02;
+  font-family: 'Patrick Hand', cursive;
+}
+  .wood-bg{
+    position:fixed;inset:0;z-index:0;
+    background-color:#2c1a06;
+    background-image:repeating-conic-gradient(#2c1a06 0% 25%,#1a0d03 0% 50%);
+    background-size:28px 28px;
+  }
+
+  .flags {
+    position: absolute; /* Mudou de fixed para absolute */
+    top: 0; left: 0; right: 0; 
+    height: 40px; 
+    z-index: 10; 
+    pointer-events: none;
+  }
+  .flags svg{width:100%;height:100%;}
+  .lights {
+    position: absolute; /* Mudou de fixed para absolute */
+    top: 43px; left: 0; right: 0; 
+    display: flex; 
+    justify-content: space-around; 
+    padding: 0 8px; 
+    z-index: 11; 
+    pointer-events: none;
+  }
+  .bulb{width:10px;height:14px;background:radial-gradient(circle at 50% 35%,#fff8c0,#f4c20d,#c07800);border-radius:50% 50% 45% 45%;box-shadow:0 0 6px 3px rgba(244,194,13,.5),0 0 14px 4px rgba(244,194,13,.2);animation:flicker 2.2s infinite;}
+  .bulb:nth-child(odd){animation-delay:.4s}.bulb:nth-child(3n){animation-delay:.9s}
+  @keyframes flicker{0%,100%{opacity:1}50%{opacity:.75}80%{opacity:.95}}
+
+.wrap {
+  position: relative;
+  z-index: 5;
+  display: block;
+  height: 100%;
+/* Aumentamos de 50px para 85px para dar um respiro das luzes */
+  padding-top: 85px; 
+  text-align: center;
+}
+
+.title {
+  font-family: 'Fredoka', cursive;
+  font-size: 32px; /* Fixo e grande */
+  color: #f4c20d;
+  text-shadow: 0 0 10px rgba(244,194,13,.7),2px 2px 0 #7a3f00;
+  margin-bottom: 10px;
+}
+
+  }
+
+  .hud {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 12px;
+    background: #2d1200;
+    border: 2px solid #7c3003;
+    border-radius: 14px;
+    flex-wrap: wrap;
+  }
+  
+  .hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  
+  /* Aumentando as palavras "PESCADOS", "PONTOS", etc. */
+  .hud-label {
+    font-size: clamp(12px, 3vw, 16px); 
+    color: #c07800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'Patrick Hand', cursive; /* Garante que as etiquetas usem a fonte base */
+  }
+  .hud-row{display:flex;gap:3px;}
+ /* Aumentando os números e a fonte da pontuação */
+  .hud-val {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(18px, 5vw, 1.4rem); /* Visual do .pill, mas adaptado para cel */
+    color: #e9c46a;
+    line-height: 1.1;
+  }
+  .dot{width:12px;height:12px;border-radius:50%;border:2px solid #c07800;}
+  .dot.hit{background:#4caf50;border-color:#4caf50;box-shadow:0 0 5px #4caf50;}
+
+  .timer-bar-wrap {
+  width: min(96vw, 500px);
+  height: 6px;
+  background: rgba(0,0,0,.4);
+  border-radius: 3px;
+  overflow: hidden;
+  
+  /* Garante o centro da tela em qualquer dispositivo */
+  margin: 10px auto; 
+}
+  .timer-bar{height:100%;background:linear-gradient(90deg,#4caf50,#f4c20d,#c0001a);border-radius:3px;width:100%;transform-origin:left;transition:width .9s linear;}
+
+/* Aquário menor e delimitado */
+.scene {
+  position: relative;
+  width: 94%; 
+  max-width: 600px; 
+  
+  /* Aumentando só um pouquinho com segurança */
+  height: 48vh; /* Subiu de 40vh para 48vh */
+  min-height: 280px; /* Subiu de 250px para 280px */
+  max-height: 400px; /* Subiu de 350px para 400px */
+  
+  margin: 15px auto; 
+  border: 4px solid #4a2800;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px #7a3f00;
+}
+
+.water {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 56px; /* Deixa exatamente o espaço do dock embaixo */
+  background: linear-gradient(180deg,#1e6b8a 0%,#0d4a6e 45%,#083050 100%);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+  .water-surface{position:absolute;top:0;left:0;right:0;height:14px;z-index:5;pointer-events:none;}
+  .wave{position:absolute;top:0;left:-100%;width:300%;height:9px;background:repeating-linear-gradient(90deg,transparent 0,transparent 36px,rgba(255,255,255,.13) 36px,rgba(255,255,255,.13) 72px);animation:waveMove 3s linear infinite;}
+  .wave2{animation:waveMove 4.5s linear infinite reverse;opacity:.5;}
+  @keyframes waveMove{0%{transform:translateX(0)}100%{transform:translateX(33.33%)}}
+
+  .sand{position:absolute;bottom:0;left:0;right:0;height:20px;background:linear-gradient(180deg,#c8a34a,#a07830);z-index:3;pointer-events:none;}
+  .sand::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 8px,rgba(0,0,0,.1) 8px,rgba(0,0,0,.1) 16px);}
+
+  .bubble{position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);animation:bubbleRise linear infinite;pointer-events:none;z-index:2;}
+  @keyframes bubbleRise{0%{transform:translateY(0);opacity:.6}100%{transform:translateY(-140px);opacity:0}}
+
+  /* Anzol */
+  .hook-line{position:absolute;top:0;width:2px;background:rgba(220,220,220,.55);transform:translateX(-50%);z-index:15;pointer-events:none;height:0;transition:left .08s ease-out;}
+  .hook-head{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:17px;pointer-events:none;}
+
+  /* Barra de profundidade */
+  .depth-bar-wrap{position:absolute;right:6px;top:6px;bottom:6px;width:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden;z-index:6;pointer-events:none;}
+  .depth-bar{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(180deg,#f4c20d,#c07800);border-radius:4px;height:0%;}
+
+  /* Peixes */
+  .fish {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+  font-size: 28px; /* Reduzido para não bater no teto/chão */
+}
+  .fish.flip{transform:scaleX(-1);}
+
+/* Letreiros dos itens um pouco mais delicados */
+.item-badge {
+  position: absolute;
+  font-size: 10px;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 11;
+  text-shadow: 0 1px 3px rgba(0,0,0,.9);
+  transform: translate(-50%,-120%);
+  background: rgba(0,0,0,.45);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+  /* FX */
+  .catch-fx{position:absolute;z-index:30;font-family:'Boogaloo',cursive;font-size:19px;transform:translate(-50%,-50%);pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.9);animation:catchPop .85s ease-out forwards;white-space:nowrap;}
+  @keyframes catchPop{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}55%{transform:translate(-50%,-140%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-210%) scale(.9)}}
+
+  /* Dock compacto */
+.dock {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  background: linear-gradient(180deg,#4a2800,#2c1508);
+  border-top: 3px solid #7a3f00;
+  display: block;
+  text-align: center;
+  line-height: 50px;
+}
+
+  .dock::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 16px,rgba(0,0,0,.15) 16px,rgba(0,0,0,.15) 18px);}
+  
+/* Pescador um pouco menor para caber no cais */
+.fisherman {
+  font-size: 30px; /* Reduzido de 36px */
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+  .fisherman.press{transform:scale(.85) rotate(-14deg);}
+  .dock-hint {
+  font-family: 'Boogaloo', cursive;
+  font-size: 16px;
+  color: #f4c20d;
+  text-shadow: 0 1px 3px rgba(0,0,0,.8);
+  z-index: 1;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 10px;
+}
+
+  /* Touch area cobre apenas a água */
+  .touch-area{position:absolute;top:0;left:0;right:0;bottom:0;z-index:20;}
+
+  .msg{color:#c07800;font-size:11px;min-height:14px;text-align:center;padding:0 6px;}
+
+  .overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0; /* Mais seguro e compatível que 'inset: 0' */
+  width: 100vw; height: 100vh;
+  background: rgba(0,0,0,.85); /* Fundo mais escuro compensando a falta do blur */
+  z-index: 9999; /* Z-index altíssimo para garantir que fique no topo */
+  align-items: center;
+  justify-content: center;
+}
+  .overlay.show{display:flex;}
+  .modal{background:linear-gradient(160deg,#2c1a06,#1a0d03);border:4px solid #7a3f00;border-radius:18px;padding:24px 32px;text-align:center;box-shadow:0 0 0 2px #c07800,0 0 50px rgba(244,194,13,.2);animation:popin .4s cubic-bezier(.34,1.56,.64,1);max-width:88vw;}
+  @keyframes popin{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}
+  .m-emoji{font-size:52px;display:block;margin-bottom:6px;}
+  .m-title{font-family:'Boogaloo',cursive;font-size:28px;margin-bottom:5px;}
+  .m-title.win{color:#f4c20d;text-shadow:0 0 18px rgba(244,194,13,.8);}
+  .m-title.lose{color:#c0001a;}
+  .m-sub{color:#c07800;font-size:14px;margin-bottom:18px;line-height:1.5;}
+  .btn{font-family:'Boogaloo',cursive;font-size:18px;padding:9px 26px;background:linear-gradient(135deg,#f4c20d,#c07800);color:#1a0f02;border:3px solid #7a3f00;border-radius:50px;cursor:pointer;box-shadow:0 4px 0 #4a2800;-webkit-appearance:none;}
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #4a2800;}
+
+  .confetti{position:fixed;pointer-events:none;z-index:99;animation:fall linear forwards;}
+  @keyframes fall{0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div class="wood-bg"></div>
+<div class="lights" id="lights"></div>
+<div class="flags"><svg id="fsvg" viewBox="0 0 1000 50" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+<div class="wrap">
+  <div class="title">🐟 Pescaria Junina</div>
+
+  <div class="hud">
+    <div class="hud-item"><span class="hud-label">Pescados</span><div class="hud-row" id="dots"></div></div>
+    <div class="hud-item"><span class="hud-label">Pontos</span><div class="hud-val" id="pts">0</div></div>
+    <div class="hud-item"><span class="hud-label">Recorde</span><div class="hud-val" id="best">0</div></div>
+  </div>
+
+  <div class="timer-bar-wrap"><div class="timer-bar" id="timerbar"></div></div>
+
+  <div class="scene">
+    <div class="water" id="water">
+      <div class="water-surface"><div class="wave"></div><div class="wave wave2"></div></div>
+      <div class="depth-bar-wrap"><div class="depth-bar" id="depthbar"></div></div>
+      <div class="hook-line" id="hookline"><div class="hook-head">🪝</div></div>
+      <div class="sand"></div>
+      <!-- touch area só na água -->
+      <div class="touch-area" id="toucharea"></div>
+    </div>
+    <div class="dock" id="dock">
+      <span class="fisherman" id="fisherman">🤠</span>
+      <span class="dock-hint" id="dock-hint">Segure na água para descer o anzol!</span>
+    </div>
+  </div>
+
+  <div class="msg" id="msg">🐟 Pesque 8 peixes para vencer!</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <span class="m-emoji" id="me">🎣</span>
+    <div class="m-title" id="mt">Resultado</div>
+    <div class="m-sub" id="ms">...</div>
+    <button class="btn" onclick="startGame()">Jogar de Novo! 🎉</button>
+  </div>
+</div>
+
+<script>
+// ── Decoração ──
+const fsvg=document.getElementById('fsvg');
+const cord=document.createElementNS('http://www.w3.org/2000/svg','path');
+cord.setAttribute('d','M0,12 Q125,40 250,12 Q375,40 500,12 Q625,40 750,12 Q875,40 1000,12');
+cord.setAttribute('fill','none');cord.setAttribute('stroke','#4a2800');cord.setAttribute('stroke-width','2');
+fsvg.appendChild(cord);
+['#e63946','#f4c20d','#2a9d8f','#e76f51','#457b9d','#f77f00','#4caf50','#9b2226'].forEach((c,ci,ca)=>{
+  for(let j=ci;j<15;j+=ca.length){
+    const t=j/14,x=t*1000,y=12+Math.sin(t*Math.PI*2)*13,s=19;
+    const p=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    p.setAttribute('points',`${x-s/2},${y} ${x+s/2},${y} ${x},${y+s*1.3}`);
+    p.setAttribute('fill',c);p.setAttribute('stroke','rgba(0,0,0,.25)');p.setAttribute('stroke-width','1');
+    fsvg.appendChild(p);
+  }
+});
+const lr=document.getElementById('lights');
+for(let i=0;i<16;i++){const b=document.createElement('div');b.className='bulb';lr.appendChild(b);}
+
+// ── Bolhas ──
+const water=document.getElementById('water');
+function spawnBubble(){
+  if(!gameActive) return;
+  const b=document.createElement('div');b.className='bubble';
+  const sz=3+Math.random()*7;
+  b.style.cssText=`width:${sz}px;height:${sz}px;left:${5+Math.random()*88}%;bottom:${Math.random()*28}%;animation-duration:${1.8+Math.random()*2.5}s;animation-delay:${Math.random()*.8}s;`;
+  water.appendChild(b);
+  setTimeout(()=>b.remove(),5000);
+}
+setInterval(spawnBubble,450);
+
+// ── Config ──
+const WIN_FISH=8, GAME_DURATION=30;
+const HOOK_SPEED=5.5;  // desce mais rápido
+const HOOK_RISE=7;
+const CATCH_RADIUS=36;
+
+const FISH_TYPES=[
+  {e:'🐟',pts:10,spd:1.2,label:'',w:2.5},
+  {e:'🐠',pts:15,spd:1.6,label:'',w:2},
+  {e:'🐡',pts:25,spd:2.0,label:'Raro',w:1},
+  {e:'🦐',pts:12,spd:2.3,label:'',w:1.8},
+  {e:'🦑',pts:35,spd:1.8,label:'Especial',w:0.6},
+  {e:'🐙',pts:30,spd:1.3,label:'',w:0.7},
+  {e:'🦀',pts:20,spd:0.8,label:'',w:1},
+  {e:'🐬',pts:40,spd:2.5,label:'Golfinho',w:0.4},
+  {e:'👟',pts:-15,spd:1.0,label:'Tênis',w:1.2},
+  {e:'🥫',pts:-10,spd:1.2,label:'Lata',w:1.2},
+  {e:'🪵',pts:-5, spd:0.7,label:'Tronco',w:1},
+  {e:'🛢️',pts:-20,spd:0.9,label:'Barril',w:0.7},
+];
+
+let pts=0, fishCaught=0, gameActive=false;
+let hookDepth=0, hookTargetX=0, hookCurrentX=0;
+let holding=false, hookRising=false;
+let hookRaf=null, spawnTimeout=null;
+let fishItems=[];
+let timeLeft=GAME_DURATION, timerInterval=null;
+let bestScore=0;
+
+const hookLine  =document.getElementById('hookline');
+const depthBar  =document.getElementById('depthbar');
+const dots      =document.getElementById('dots');
+const ptsEl     =document.getElementById('pts');
+const bestEl    =document.getElementById('best');
+const timerBar  =document.getElementById('timerbar');
+const dockHint  =document.getElementById('dock-hint');
+const fisherman =document.getElementById('fisherman');
+const msgEl     =document.getElementById('msg');
+const overlay   =document.getElementById('overlay');
+const touchArea =document.getElementById('toucharea');
+
+function getWH(){ return water.offsetHeight||300; }
+function getWW(){ return water.offsetWidth||300; }
+
+function startGame(){
+  pts=0; fishCaught=0;
+  hookDepth=0; holding=false; hookRising=false;
+  hookTargetX=getWW()/2; hookCurrentX=hookTargetX;
+  gameActive=true; timeLeft=GAME_DURATION;
+  overlay.classList.remove('show');
+  clearConfetti(); clearFish();
+  hookLine.style.height='0px';
+  hookLine.style.left=hookCurrentX+'px';
+  depthBar.style.height='0%';
+  renderHUD();
+  timerBar.style.transition='none';
+  timerBar.style.width='100%';
+  requestAnimationFrame(()=>{ timerBar.style.transition='width .9s linear'; });
+  dockHint.textContent='Segure na água para descer o anzol!';
+  msgEl.textContent='🐟 Pesque 8 peixes para vencer!';
+  spawnFishLoop();
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    timerBar.style.width=(timeLeft/GAME_DURATION*100)+'%';
+    if(timeLeft<=0){ clearInterval(timerInterval); endGame(); }
+  },1000);
+  runHook();
+}
+
+function renderHUD(){
+  dots.innerHTML='';
+  for(let i=0;i<WIN_FISH;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i<fishCaught?' hit':'');
+    dots.appendChild(d);
+  }
+  ptsEl.textContent=pts;
+  bestEl.textContent=bestScore;
+}
+
+// ── Loop do anzol ──
+function runHook(){
+  if(hookRaf) cancelAnimationFrame(hookRaf);
+  function loop(){
+    if(!gameActive) return;
+    const wh=getWH()-22;
+
+    // X segue o toque suavemente
+    hookCurrentX += (hookTargetX - hookCurrentX) * 0.15;
+    hookLine.style.left = hookCurrentX+'px';
+
+    if(holding && !hookRising){
+      hookDepth = Math.min(hookDepth + HOOK_SPEED, wh);
+      checkCatch();
+      dockHint.textContent='Descendo... solte para pescar!';
+    } else if(hookRising){
+      hookDepth = Math.max(hookDepth - HOOK_RISE, 0);
+      if(hookDepth === 0){
+        hookRising = false;
+        dockHint.textContent='Segure na água para descer o anzol!';
+      }
+    }
+
+    hookLine.style.height = hookDepth+'px';
+    depthBar.style.height = (hookDepth / wh * 100)+'%';
+
+    hookRaf = requestAnimationFrame(loop);
+  }
+  hookRaf = requestAnimationFrame(loop);
+}
+
+// ── Touch ──
+function getTouchX(e){
+  const rect = water.getBoundingClientRect();
+  const src = e.touches ? e.touches[0] : e;
+  return src.clientX - rect.left;
+}
+
+touchArea.addEventListener('touchstart', e=>{
+  e.preventDefault();
+  if(!gameActive) return;
+  hookTargetX = getTouchX(e);
+  holding = true; hookRising = false;
+  fisherman.classList.add('press');
+},{passive:false});
+
+touchArea.addEventListener('touchmove', e=>{
+  e.preventDefault();
+  if(!holding) return;
+  hookTargetX = getTouchX(e);
+},{passive:false});
+
+touchArea.addEventListener('touchend', e=>{
+  e.preventDefault();
+  holding = false; hookRising = true;
+  fisherman.classList.remove('press');
+  dockHint.textContent='Segure na água para descer o anzol!';
+},{passive:false});
+
+touchArea.addEventListener('touchcancel', e=>{
+  e.preventDefault();
+  holding = false; hookRising = true;
+  fisherman.classList.remove('press');
+},{passive:false});
+
+// Mouse (desktop/preview)
+touchArea.addEventListener('mousedown', e=>{
+  if(!gameActive) return;
+  hookTargetX = getTouchX(e);
+  holding = true; hookRising = false;
+  fisherman.classList.add('press');
+});
+touchArea.addEventListener('mousemove', e=>{
+  if(!holding) return;
+  hookTargetX = getTouchX(e);
+});
+window.addEventListener('mouseup', ()=>{
+  if(!holding) return;
+  holding = false; hookRising = true;
+  fisherman.classList.remove('press');
+  dockHint.textContent='Segure na água para descer o anzol!';
+});
+
+// ── Colisão ──
+function checkCatch(){
+  const hx = hookCurrentX;
+  const hy = hookDepth;
+  fishItems.forEach(f=>{
+    if(f.caught) return;
+    const dx=hx-f.x, dy=hy-f.y;
+    if(Math.sqrt(dx*dx+dy*dy) < CATCH_RADIUS){
+      f.caught=true;
+      onCatch(f);
+    }
+  });
+}
+
+function onCatch(f){
+  const el=document.createElement('div');
+  el.className='catch-fx';
+  el.style.left=f.x+'px'; el.style.top=f.y+'px';
+  const good=f.pts>0;
+  el.textContent=(good?'+':'')+f.pts+'pts '+f.e;
+  el.style.color=good?'#4caf50':'#ff6b6b';
+  water.appendChild(el);
+  setTimeout(()=>el.remove(),950);
+
+  pts=Math.max(0,pts+f.pts);
+  if(good) fishCaught=Math.min(WIN_FISH,fishCaught+1);
+
+  const gM=['Pescou! 🎣','Boa! 🐟','Que peixão! 🎉','Pegou! ✨','Incrível! 🏆'];
+  const bM=['Ih, lixo! 🗑️','Que azar...','Um Tênis! 👟','Barril velho! 🛢️'];
+  msgEl.textContent=good?gM[Math.floor(Math.random()*gM.length)]:bM[Math.floor(Math.random()*bM.length)];
+
+  if(f.el) f.el.remove();
+  if(f.lbl) f.lbl.remove();
+  fishItems=fishItems.filter(x=>x!==f);
+
+  holding=false; hookRising=true;
+  fisherman.classList.remove('press');
+
+  renderHUD();
+  if(fishCaught>=WIN_FISH){ clearInterval(timerInterval); setTimeout(endGame,600); }
+}
+
+// ── Spawn ──
+function weightedRandom(){
+  const total=FISH_TYPES.reduce((s,f)=>s+f.w,0);
+  let r=Math.random()*total;
+  for(const f of FISH_TYPES){ r-=f.w; if(r<=0) return f; }
+  return FISH_TYPES[0];
+}
+
+function spawnFish(){
+  if(!gameActive) return;
+  const wh=getWH(), ww=getWW();
+  const type=weightedRandom();
+  const fromLeft=Math.random()<.5;
+  const band=Math.floor(Math.random()*5);
+  const bandH=(wh-40)/5;
+  const y=18+band*bandH+Math.random()*bandH*0.6;
+  const x=fromLeft?-45:ww+45;
+  const dir=fromLeft?1:-1;
+  const spd=type.spd*(0.75+Math.random()*.5);
+
+  const el=document.createElement('div');
+  el.className='fish'+(dir<0?' flip':'');
+  el.textContent=type.e;
+  el.style.cssText=`left:${x}px;top:${y}px;`;
+  water.appendChild(el);
+
+  let lbl=null;
+  if(type.label){
+    lbl=document.createElement('div');
+    lbl.className='item-badge';
+    lbl.textContent=type.label;
+    lbl.style.cssText=`left:${x}px;top:${y}px;`;
+    water.appendChild(lbl);
+  }
+
+  const fish={e:type.e,pts:type.pts,x,y,el,lbl,dir,spd,caught:false};
+  fishItems.push(fish);
+  animateFish(fish);
+}
+
+function animateFish(f){
+  const ww=getWW();
+  let raf;
+  function move(){
+    if(!gameActive||f.caught){ if(f.el) f.el.remove(); if(f.lbl) f.lbl.remove(); return; }
+    f.x+=f.dir*f.spd;
+    f.y+=Math.sin(f.x*0.025)*0.45;
+    f.el.style.left=f.x+'px'; f.el.style.top=f.y+'px';
+    if(f.lbl){ f.lbl.style.left=f.x+'px'; f.lbl.style.top=f.y+'px'; }
+    if(f.x<-65||f.x>ww+65){ f.el.remove(); if(f.lbl) f.lbl.remove(); fishItems=fishItems.filter(x=>x!==f); return; }
+    raf=requestAnimationFrame(move);
+  }
+  raf=requestAnimationFrame(move);
+}
+
+function spawnFishLoop(){
+  if(!gameActive) return;
+  spawnFish();
+  if(fishItems.length<7) spawnFish();
+  if(fishItems.length<4) spawnFish();
+  spawnTimeout=setTimeout(spawnFishLoop, 650+Math.random()*500);
+}
+
+function clearFish(){
+  fishItems.forEach(f=>{ if(f.el) f.el.remove(); if(f.lbl) f.lbl.remove(); });
+  fishItems=[];
+  clearTimeout(spawnTimeout);
+}
+
+function endGame(){
+  gameActive=false; holding=false; hookRising=true;
+  cancelAnimationFrame(hookRaf);
+  clearFish();
+  
+  if(pts>bestScore) bestScore=pts;
+  
+  const won = fishCaught >= WIN_FISH;
+  
+  // Calcula quantos segundos o jogador usou (evita números negativos se der delay)
+  const tempoGasto = GAME_DURATION - Math.max(0, timeLeft); 
+  
+  // Define emoji e título. Se ganhou, troféu. Se o tempo acabou, um cronômetro simpático.
+  document.getElementById('me').textContent = won ? '🏆' : '⏱️';
+  document.getElementById('mt').textContent = won ? 'Pescador Campeão!' : 'Tempo Esgotado!';
+  
+  // Forçamos a classe 'win' nos dois casos para manter o título com aquela cor dourada bonita, tirando o vermelho de "derrota"
+  document.getElementById('mt').className = 'm-title win';
+  
+  // Monta a mensagem padrão com os peixes, segundos e pontos
+  let msgHTML = `Pescou <strong>${fishCaught}</strong> peixe${fishCaught !== 1 ? 's' : ''} em <strong>${tempoGasto}s</strong> • <strong>${pts} pontos</strong><br><br>`;
+  
+  // Adiciona a frase final dependendo de ter pego a quantidade certa ou não
+  msgHTML += won ? 'Que pescaria incrível! 🎣🐟' : 'Belo placar para o arraiá! 🎉';
+  
+  document.getElementById('ms').innerHTML = msgHTML;
+  
+  overlay.classList.add('show');
+  
+  if(won) launchConfetti();
+}
+
+function launchConfetti(){
+  const p=['⭐','🌟','✨','🎊','🎉','🐟','🎣'];
+  for(let i=0;i<28;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');el.className='confetti';
+      el.textContent=p[Math.floor(Math.random()*p.length)];
+      el.style.left=Math.random()*100+'vw';
+      el.style.animationDuration=(1.4+Math.random()*2)+'s';
+      el.style.fontSize=(12+Math.random()*16)+'px';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),4000);
+    },i*75);
+  }
+}
+function clearConfetti(){ document.querySelectorAll('.confetti').forEach(e=>e.remove()); }
+
+startGame();
+</script>
+</body>
+</html>
